@@ -1,0 +1,48 @@
+{
+  "entities": {
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Access and application launch audit record for PPPT IAB SSO Portal users.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Authenticated user email address.",
+          "minLength": 3,
+          "maxLength": 320
+        },
+        "uid": {
+          "type": "string",
+          "description": "Firebase Authentication user UID.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "action": {
+          "type": "string",
+          "description": "Recorded user activity.",
+          "enum": [
+            "Log masuk",
+            "Log keluar",
+            "Lancarkan Aplikasi PPMIK",
+            "Lancarkan Aplikasi PMPIAB"
+          ]
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-generated event timestamp."
+        }
+      },
+      "required": ["email", "uid", "action", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/audit_logs/{logId}": {
+      "schema": {
+        "$ref": "#/entities/AuditLog"
+      },
+      "description": "Append-only audit log entries capped at the 200 most recent records by the admin view."
+    }
+  }
+}

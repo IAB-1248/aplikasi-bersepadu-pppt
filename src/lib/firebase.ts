@@ -1,15 +1,7 @@
 import { getApp, getApps, initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider, User } from 'firebase/auth';
-import { Firestore, getFirestore, initializeFirestore } from 'firebase/firestore';
-
-const firebaseConfig = {
-  apiKey: 'AIzaSyCoU84RAje7QkZbcc3hhfQ1_PWbMWx9Zh8',
-  authDomain: 'gen-lang-client-0981298587.firebaseapp.com',
-  projectId: 'gen-lang-client-0981298587',
-  storageBucket: 'gen-lang-client-0981298587.firebasestorage.app',
-  messagingSenderId: '925608566552',
-  appId: '1:925608566552:web:a6ad8bfd4d52bb2eae886d',
-};
+import { doc, Firestore, getDocFromServer, getFirestore, initializeFirestore } from 'firebase/firestore';
+import firebaseConfig from '../../firebase-applet-config.json';
 
 export const ALLOWED_GOOGLE_DOMAINS = ['iab.moe.gov.my'] as const;
 export const ALLOWED_GOOGLE_EMAILS = ['iab-1248@moe-dl.edu.my'] as const;
@@ -20,9 +12,9 @@ export const auth = getAuth(app);
 
 function initFirestoreSafely(): Firestore {
   try {
-    return initializeFirestore(app, {});
+    return initializeFirestore(app, {}, firebaseConfig.firestoreDatabaseId);
   } catch {
-    return getFirestore(app);
+    return getFirestore(app, firebaseConfig.firestoreDatabaseId);
   }
 }
 
@@ -32,6 +24,17 @@ export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({
   prompt: 'select_account',
 });
+
+async function testConnection() {
+  try {
+    await getDocFromServer(doc(db, 'test', 'connection'));
+  } catch (error) {
+    if (error instanceof Error && error.message.includes('the client is offline')) {
+      console.error('Please check your Firebase configuration.');
+    }
+  }
+}
+void testConnection();
 
 export function isAdminEmail(email: string | null | undefined): boolean {
   if (!email) return false;

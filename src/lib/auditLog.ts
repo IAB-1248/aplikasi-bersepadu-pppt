@@ -10,7 +10,7 @@ import {
   Timestamp,
   writeBatch,
 } from 'firebase/firestore';
-import { db } from './firebase';
+import { auth, db } from './firebase';
 
 export const AUDIT_LOGS_COLLECTION = 'audit_logs';
 export const MAX_AUDIT_RECORDS = 200;
@@ -27,6 +27,66 @@ export interface AuditLogEntry {
   uid: string;
   action: AuditAction | string;
   createdAtMs: number;
+}
+
+export enum OperationType {
+  CREATE = 'create',
+  UPDATE = 'update',
+  DELETE = 'delete',
+  LIST = 'list',
+  GET = 'get',
+  WRITE = 'write',
+}
+
+export interface FirestoreErrorInfo {
+  error: string;
+  operationType: OperationType;
+  path: string | null;
+  authInfo: {
+    userId?: string | null;
+    email?: string | null;
+    emailVerified?: boolean | null;
+    isAnonymous?: boolean | null;
+    tenantId?: string | null;
+    providerInfo?: {
+      providerId?: string | null;
+      email?: string | null;
+    }[];
+  };
+}
+
+function buildFirestoreErrorInfo(
+  error: unknown,
+  operationType: OperationType,
+  path: string | null
+): FirestoreErrorInfo {
+  return {
+    error: error instanceof Error ? error.message : String(error),
+    authInfo: {
+      userId: auth.currentUser?.uid,
+      email: auth.currentUser?.email,
+      emailVerified: auth.currentUser?.emailVerified,
+      isAnonymous: auth.currentUser?.isAnonymous,
+      tenantId: auth.currentUser?.tenantId,
+      providerInfo:
+        auth.currentUser?.providerData?.map((provider) => ({
+          providerId: provider.providerId,
+          email: provider.email,
+        })) || [],
+    },
+    operationType,
+    path,
+  };
+}
+
+export function handleFirestoreError(
+  error: unknown,
+  operationType: OperationType,
+  path: string | null
+): never {
+  const errInfo = buildFirestoreErrorInfo(error, operationType, path);
+  console.error('Firestore Error: ', JSON.stringify(errInfo));
+  throw new Error(JSON.stringify(errInfo));
 }
 
 const MALAY_MONTHS = [
@@ -76,8 +136,9 @@ export async function recordAuditLog(user: User, action: AuditAction): Promise<v
         timestamp: serverTimestamp(),
       });
     } catch (error) {
-      // Do not block sign-in, sign-out, or app launch if Firestore write fails
-      console.error('Gagal merekod log audit:', error);
+      // Log structured diagnostic info without blocking sign-in, sign-out, or app launch
+      const errInfo = buildFirestoreErrorInfo(error, OperationType.CREATE, AUDIT_LOGS_COLLECTION);
+      console.error('Firestore Error: ', JSON.stringify(errInfo));
     }
   })();
 
@@ -118,7 +179,12 @@ export function subscribeToAuditLogs(
         void batch
           .commit()
           .catch((err) => {
-            console.warn('Gagal memadam lebihan rekod log audit:', err);
+            const errInfo = buildFirestoreErrorInfo(
+              err,
+              OperationType.DELETE,
+              AUDIT_LOGS_COLLECTION
+            );
+            console.error('Firestore Error: ', JSON.stringify(errInfo));
           })
           .finally(() => {
             isPruning = false;
@@ -147,6 +213,9 @@ export function subscribeToAuditLogs(
       onData(latestLogs);
     },
     (error) => {
+      const errInfo = buildFirestoreErrorInfo(error, OperationType.LIST, AUDIT_LOGS_COLLECTION);
+      console.error('Firestore Error: ', JSON.stringify(errInfo));
+
       const code =
         typeof error === 'object' && error !== null && 'code' in error
           ? String((error as { code: unknown }).code)
@@ -154,7 +223,7 @@ export function subscribeToAuditLogs(
 
       if (code === 'permission-denied') {
         onError(
-          'Akses pangkalan data log audit ditolak oleh peraturan Firestore. Sila kemas kini Firestore Rules untuk koleksi audit_logs.'
+          'Akses pangkalan data log audit ditolak oleh peraturan Firestore.'
         );
       } else {
         onError('Gagal memuatkan rekod log audit daripada pangkalan data.');
