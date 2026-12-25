@@ -1,5 +1,6 @@
-import { initializeApp } from 'firebase/app';
+import { getApp, getApps, initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider, User } from 'firebase/auth';
+import { Firestore, getFirestore, initializeFirestore } from 'firebase/firestore';
 
 const firebaseConfig = {
   apiKey: 'AIzaSyCoU84RAje7QkZbcc3hhfQ1_PWbMWx9Zh8',
@@ -12,14 +13,31 @@ const firebaseConfig = {
 
 export const ALLOWED_GOOGLE_DOMAINS = ['iab.moe.gov.my'] as const;
 export const ALLOWED_GOOGLE_EMAILS = ['iab-1248@moe-dl.edu.my'] as const;
+export const ADMIN_EMAILS = ['iab-1248@moe-dl.edu.my'] as const;
 
-const app = initializeApp(firebaseConfig);
+const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 export const auth = getAuth(app);
+
+function initFirestoreSafely(): Firestore {
+  try {
+    return initializeFirestore(app, {});
+  } catch {
+    return getFirestore(app);
+  }
+}
+
+export const db = initFirestoreSafely();
 export const googleProvider = new GoogleAuthProvider();
 
 googleProvider.setCustomParameters({
   prompt: 'select_account',
 });
+
+export function isAdminEmail(email: string | null | undefined): boolean {
+  if (!email) return false;
+  const normalized = email.trim().toLowerCase();
+  return ADMIN_EMAILS.some((admin) => normalized === admin.toLowerCase());
+}
 
 export function isAllowedGoogleEmail(email: string | null | undefined): boolean {
   if (!email) return false;

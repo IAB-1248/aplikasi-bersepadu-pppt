@@ -7,7 +7,9 @@ import {
   RefreshCw,
   Users,
 } from 'lucide-react';
-import { auth } from '../lib/firebase';
+import { recordAuditLog } from '../lib/auditLog';
+import { auth, isAdminEmail } from '../lib/firebase';
+import { AuditLogSection } from './AuditLogSection';
 
 export type ServerStatus = 'waking' | 'ready' | 'error';
 
@@ -41,6 +43,7 @@ export function DashboardView({
   async function handleSignOut() {
     setIsSigningOut(true);
     try {
+      await recordAuditLog(user, 'Log keluar');
       await signOut(auth);
     } finally {
       setIsSigningOut(false);
@@ -173,6 +176,7 @@ export function DashboardView({
                   href={buildLaunchUrl(RENDER_APP_URL, user.email)}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() => void recordAuditLog(user, 'Lancarkan Aplikasi PPMIK')}
                   className="group/btn inline-flex items-center justify-center gap-2 rounded-lg bg-[#0F294A] px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition-all duration-200 ease-out hover:bg-blue-700 hover:-translate-y-0.5 hover:scale-[1.03] hover:shadow-md active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#0F294A] whitespace-nowrap shrink-0"
                 >
                   <span>Lancarkan Aplikasi</span>
@@ -227,6 +231,7 @@ export function DashboardView({
                 href={buildLaunchUrl(PROGRAM_APP_URL, user.email)}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => void recordAuditLog(user, 'Lancarkan Aplikasi PMPIAB')}
                 className="group/btn inline-flex items-center justify-center gap-2 rounded-lg bg-[#0F294A] px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition-all duration-200 ease-out hover:bg-amber-600 hover:-translate-y-0.5 hover:scale-[1.03] hover:shadow-md active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#0F294A] whitespace-nowrap shrink-0"
               >
                 <span>Lancarkan Aplikasi</span>
@@ -238,6 +243,8 @@ export function DashboardView({
             </div>
           </article>
         </div>
+
+        {isAdminEmail(user.email) && <AuditLogSection />}
       </main>
     </div>
   );
