@@ -144,7 +144,7 @@ export function LoginView({
               </div>
             )}
             <h1 className="text-lg sm:text-xl font-bold text-slate-900 leading-snug text-balance text-center">
-              LANDING PAGE - APLIKASI BERSEPADU PUSAT PEMBANGUNAN DAN PENGURUSAN TEKNOLOGI (PPPT)
+              <span className="italic">SINGLE SIGN-ON (SSO)</span> - APLIKASI BERSEPADU PUSAT PEMBANGUNAN DAN PENGURUSAN TEKNOLOGI (PPPT)
             </h1>
             <p className="mt-2 text-sm text-slate-600 text-center">
               Log masuk menggunakan akaun institusi anda untuk mengakses aplikasi bersepadu PPPT.
