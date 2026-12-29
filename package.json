@@ -1,8 +1,13 @@
 {
-  "name": "react-example",
+  "name": "aplikasi-bersepadu-pppt",
   "private": true,
   "version": "0.0.0",
   "type": "module",
+  "homepage": "https://iab-1248.github.io/aplikasi-bersepadu-pppt/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/IAB-1248/aplikasi-bersepadu-pppt.git"
+  },
   "scripts": {
     "dev": "vite --port=3000 --host=0.0.0.0",
     "build": "vite build",
